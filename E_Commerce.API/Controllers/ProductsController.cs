@@ -19,17 +19,17 @@ namespace E_Commerce.API.Controllers
         }
         // Get all products
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetAllProducts(CancellationToken ct)
+        public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetAllProducts([FromQuery] ProductQueryParams queryParams, CancellationToken ct)
         {
-            var result = await _productService.GetAllProductsAsync(ct);
+            var result = await _productService.GetAllProductsAsync(queryParams, ct);
             return ToActionResult(result);
         }
 
         // Get product by id
         [HttpGet("{id}")]
-        [ProducesResponseType(typeof(ProductDto) , StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails) , StatusCodes.Status404NotFound)]
-       
+        [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+
         public async Task<ActionResult<ProductDto>> GetProduct(int id, CancellationToken ct)
         {
             var result = await _productService.GetProductByIdAsync(id, ct);
@@ -40,14 +40,14 @@ namespace E_Commerce.API.Controllers
         [HttpGet("types")]
         public async Task<ActionResult<IReadOnlyList<TypeDto>>> GetAllTypes(CancellationToken ct)
         {
-          return ToActionResult(await _productService.GetAllTypesAsync(ct));
+            return ToActionResult(await _productService.GetAllTypesAsync(ct));
         }
 
         // Get all brands
         [HttpGet("brands")]
         public async Task<ActionResult<IReadOnlyList<BrandDto>>> GetAllBrands(CancellationToken ct)
         {
-          return ToActionResult(await _productService.GetAllBrandsAsync(ct));
+            return ToActionResult(await _productService.GetAllBrandsAsync(ct));
         }
     }
 }

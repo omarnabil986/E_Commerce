@@ -1,5 +1,6 @@
 ﻿using E_Commerce.Domain.Common;
 using E_Commerce.Domain.Contracts;
+using E_Commerce.Domain.Entities.Orders;
 using E_Commerce.Domain.Entities.Products;
 using E_Commerce.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,7 @@ namespace E_Commerce.Infrastructure.DataSeeding
                     await SeedIfEmptyAsync<ProductBrand, int>(seedPath, "brands.json", ct);
                     await SeedIfEmptyAsync<ProductType, int>(seedPath, "types.json", ct);
                     await SeedIfEmptyAsync<Product, int>(seedPath, "products.json", ct);
+                    await SeedIfEmptyAsync<DeliveryMethod, int>(seedPath, "delivery.json", ct);
 
                 var result = await dbContext.SaveChangesAsync(ct);
                 if (result > 0)

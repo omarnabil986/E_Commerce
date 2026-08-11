@@ -37,14 +37,20 @@ namespace E_Commerce.Application.Services
             if (basket.Items.Count == 0)
                 return Error.Validation("Basket Is Empty", $"Can Not Create Order With Basket Id {basket.Id}");
 
+            var exOrder = await _unitOfWork.GetRepository<Order, Guid>()
+                .GetByIdAsync(new PaymentIntentSpec(basket.PaymentIntentId));
+
+            if(exOrder != null)
+                _unitOfWork.GetRepository<Order, Guid>().Remove(exOrder);
+
             var orderItems = new List<OrderItem>(basket.Items.Count);
             var productIds = basket.Items.Select(x => x.Id).ToHashSet();
             var products = (await _unitOfWork.GetRepository<Product, int>()
                 .GetAllAsync(new ProductWithIdSpecifications(productIds), ct)).ToDictionary(x => x.Id);
-            
-            foreach(var item in basket.Items)
+
+            foreach (var item in basket.Items)
             {
-                if(!products.TryGetValue(item.Id, out var product))
+                if (!products.TryGetValue(item.Id, out var product))
                     return Error.NotFound("Product Not Found", $"Product With Id {item.Id} Is Not Found");
 
                 orderItems.Add(new OrderItem()
@@ -68,18 +74,18 @@ namespace E_Commerce.Application.Services
             var deliveryMethod = await _unitOfWork.GetRepository<DeliveryMethod, int>()
                 .GetByIdAsync(orderDto.DeliveryMethodId);
 
-            if(deliveryMethod == null)
+            if (deliveryMethod == null)
                 return Error.NotFound("Delivery Method Not Found", $"Delivery Method With Id {orderDto.DeliveryMethodId} Is Not Found");
 
             // Sub total
             var subTotal = orderItems.Sum(x => x.Quantity * x.Price);
 
             // Create order
-            var order = new Order(email, orderAddress, orderItems, deliveryMethod, subTotal);
+            var order = new Order(email, orderAddress, orderItems, deliveryMethod, subTotal, basket.PaymentIntentId);
 
             _unitOfWork.GetRepository<Order, Guid>().Add(order);
             var result = await _unitOfWork.SaveChangesAsync(ct);
-            if(result == 0)
+            if (result == 0)
             {
                 return Error.Failure("Order Save Failed", "Failed To Create Order");
             }
@@ -89,6 +95,46 @@ namespace E_Commerce.Application.Services
                 return _mapper.Map<OrderToReturnDto>(order);
             }
 
+        }
+
+        public async Task<Result<IReadOnlyList<OrderToReturnDto>>> GetAllOrdersForUserAsync(string email, CancellationToken ct = default)
+        {
+            var orders = await _unitOfWork.GetRepository<Order, Guid>()
+                  .GetAllAsync(new OrderSpecifications(email), ct);
+
+            if (orders.Any())
+            {
+                return Result<IReadOnlyList<OrderToReturnDto>>.Ok(_mapper.Map<IReadOnlyList<OrderToReturnDto>>(orders));
+            }
+            else
+            {
+                return Error.NotFound("Orders Not Found", $"No Orders Found For User With Email {email}");
+            }
+        }
+
+        public async Task<Result<IReadOnlyList<DeliveryMethodDto>>> GetDeliveryMethodsAsync(CancellationToken ct = default)
+        {
+            var deliverMehtods = await _unitOfWork.GetRepository<DeliveryMethod, int>().GetAllAsync(ct);
+            if (deliverMehtods.Any())
+                return Result<IReadOnlyList<DeliveryMethodDto>>
+                    .Ok(_mapper.Map<IReadOnlyList<DeliveryMethodDto>>(deliverMehtods));
+            else
+                return Error.NotFound("No Delivery Methods Found");
+        }
+
+        public async Task<Result<OrderToReturnDto>> GetOrderByIdAndEmailForUserAsync(Guid id, string email, CancellationToken ct = default)
+        {
+            var order = await _unitOfWork.GetRepository<Order, Guid>()
+                .GetByIdAsync(new OrderSpecifications(id, email));
+
+            if (order == null)
+            {
+                return Error.NotFound("Order Not Found", $"Order With Id {id} Is Not Found");
+            }
+            else
+            {
+                return _mapper.Map<OrderToReturnDto>(order);
+            }
         }
     }
 }

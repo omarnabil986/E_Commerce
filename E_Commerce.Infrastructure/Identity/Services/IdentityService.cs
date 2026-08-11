@@ -57,7 +57,8 @@ namespace E_Commerce.Infrastructure.Identity.Services
                 return Result<IdentityUserResult>.Fail(errors);
             }
 
-            return Result<IdentityUserResult>.Ok(new IdentityUserResult(user.Id, user.Email, user.UserName, user.DisplayName));
+            //return Result<IdentityUserResult>.Ok(new IdentityUserResult(user.Id, user.Email, user.UserName, user.DisplayName));
+            return Result<IdentityUserResult>.Ok(new IdentityUserResult(user.Id, user.DisplayName, user.Email, user.UserName));
         }
 
         public async Task<Result<IReadOnlyList<string>>> GetUserRoles(string email, CancellationToken ct = default)
